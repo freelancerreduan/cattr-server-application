@@ -1,0 +1,58 @@
+version: '3.9'
+
+services:
+  app:
+    image: registry.git.amazingcat.net/cattr/core/app:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./storage:/app/storage
+    environment:
+      DB_HOST: db
+      DB_USERNAME: root
+      DB_PASSWORD: bP8T109h6BuL
+      DB_DATABASE: cattr
+
+      APP_KEY: base64:lg1m/12MHBbBpiWTXjot98Q9MP/nSzPrvLEU2beD+2Y=
+      APP_ADMIN_EMAIL: admin@reduan.com
+      APP_ADMIN_PASSWORD: p4o4XSf3
+      APP_ADMIN_NAME: Admin
+
+      APP_DEBUG: "true"
+      APP_URL: http://localhost
+
+      # ⚠️ IMPORTANT: prevent auto migration (if supported by image)
+      SKIP_MIGRATIONS: "true"
+
+  db:
+    image: percona:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: cattr
+      MYSQL_ROOT_PASSWORD: bP8T109h6BuL
+    cap_add:
+      - SYS_NICE
+    volumes:
+      - ./data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '--password=bP8T109h6BuL', '-u', 'root']
+      timeout: 20s
+      retries: 10
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: server-application-phpmyadmin
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: bP8T109h6BuL
+    depends_on:
+      db:
+        condition: service_healthy
